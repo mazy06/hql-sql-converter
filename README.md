@@ -20,6 +20,8 @@
   <img src="docs/hql-vers-sql-clair.png" alt="Conversion d'une requête HQL en SQL avec ses paramètres" width="850">
 </picture>
 
+[Application de bureau](https://github.com/mazy06/hql-sql-converter/releases/tag/desktop-1.0.0) · [Code signing policy](CODE_SIGNING.md)
+
 </div>
 
 ## Pourquoi
