@@ -2,11 +2,13 @@
 
 <img src="docs/icon.png" alt="" width="96">
 
-# HQL Bridge
+# HQL SQL Converter
 
-**Convertis HQL ⇄ SQL avec les vraies entités de ton projet Hibernate, sans base de données et sans démarrer ton application.**
+**Convertis tes requêtes HQL en SQL, et SQL en HQL, avec les vraies entités de ton projet Hibernate, sans base de données et sans démarrer ton application.**
 
-[![build](https://github.com/mazy06/hql-bridge/actions/workflows/build.yml/badge.svg)](https://github.com/mazy06/hql-bridge/actions/workflows/build.yml)
+[Installation](#installation) · [Utilisation](#utilisation) · [Ligne de commande](#ligne-de-commande) · [Limites](#limites)
+
+[![build](https://github.com/mazy06/hql-sql-converter/actions/workflows/build.yml/badge.svg)](https://github.com/mazy06/hql-sql-converter/actions/workflows/build.yml)
 ![Java 17+](https://img.shields.io/badge/Java-17%2B-orange)
 ![Hibernate 5 · 6 · 7](https://img.shields.io/badge/Hibernate-5%20%C2%B7%206%20%C2%B7%207-59666C)
 ![macOS · Windows](https://img.shields.io/badge/macOS%20%C2%B7%20Windows-lightgrey)
@@ -22,7 +24,7 @@
 
 Tu débogues une requête HQL et tu veux la lancer dans `psql` ou DBeaver. Les logs d'Hibernate donnent du SQL rempli de `?`, et il faut exécuter le code pour les obtenir. Dans l'autre sens, tu as mis au point une requête SQL et tu dois la réécrire à la main avec tes entités.
 
-HQL Bridge charge ton projet et fait les deux conversions.
+HQL SQL Converter charge ton projet et fait les deux conversions.
 
 ## Fonctionnalités
 
@@ -46,13 +48,13 @@ HQL Bridge charge ton projet et fait les deux conversions.
 
 Il faut un JDK 21 ou plus et Maven pour construire l'application. Elle embarque ensuite son propre Java.
 
-**macOS** : crée `dist/HQL Bridge.app` et un `.dmg`.
+**macOS** : crée `dist/HQL SQL Converter.app` et un `.dmg`.
 
 ```bash
 ./packaging/package.sh
 ```
 
-**Windows** (PowerShell) : crée `dist\HQL Bridge\HQL Bridge.exe` et un `.zip`.
+**Windows** (PowerShell) : crée `dist\HQL SQL Converter\HQL SQL Converter.exe` et un `.zip`.
 
 ```powershell
 .\packaging\package.ps1
@@ -62,10 +64,10 @@ Il faut un JDK 21 ou plus et Maven pour construire l'application. Elle embarque 
 
 ```bash
 mvn -DskipTests package
-java -jar target/hql-bridge.jar
+java -jar target/hql-sql-converter.jar
 ```
 
-Chaque [build GitHub Actions](https://github.com/mazy06/hql-bridge/actions/workflows/build.yml) réussi fournit aussi les paquets des deux systèmes. Ils ne sont pas signés : macOS et Windows affichent un avertissement au premier lancement.
+Chaque [build GitHub Actions](https://github.com/mazy06/hql-sql-converter/actions/workflows/build.yml) réussi fournit aussi les paquets des deux systèmes. Ils ne sont pas signés : macOS et Windows affichent un avertissement au premier lancement.
 
 ## Utilisation
 
@@ -75,12 +77,15 @@ Chaque [build GitHub Actions](https://github.com/mazy06/hql-bridge/actions/workf
 
 La base visée et le JDK du projet se règlent avec le bouton de réglages, en haut à droite.
 
-<img src="docs/sql-vers-hql-sombre.png" alt="Conversion d'une requête SQL en HQL vérifiée par Hibernate" width="850">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/sql-vers-hql-sombre.png">
+  <img src="docs/sql-vers-hql-clair.png" alt="Conversion d'une requête SQL en HQL vérifiée par Hibernate" width="850">
+</picture>
 
 ### Ligne de commande
 
 ```bash
-java -jar hql-bridge.jar hql2sql --project ~/mon-projet \
+java -jar hql-sql-converter.jar hql2sql --project ~/mon-projet \
   --param status=ACTIVE --param ids=1,2,3 \
   "select o from PurchaseOrder o join o.customer c where c.status = :status and o.id in :ids"
 ```
@@ -94,7 +99,7 @@ where c1_0.status='ACTIVE'
 ```
 
 ```bash
-java -jar hql-bridge.jar sql2hql --project ~/mon-projet \
+java -jar hql-sql-converter.jar sql2hql --project ~/mon-projet \
   "select p.label from orders o
    join order_product op on op.order_id = o.id
    join product p on p.id = op.product_id

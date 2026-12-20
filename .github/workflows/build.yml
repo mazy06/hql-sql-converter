@@ -22,7 +22,7 @@ jobs:
         run: ./packaging/package.ps1
       - uses: actions/upload-artifact@v4
         with:
-          name: hql-bridge-${{ runner.os }}
+          name: hql-sql-converter-${{ runner.os }}
           path: |
             dist/*.dmg
             dist/*.zip
