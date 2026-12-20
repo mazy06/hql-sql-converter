@@ -9,9 +9,11 @@
 [Installation](#installation) · [Utilisation](#utilisation) · [Ligne de commande](#ligne-de-commande) · [Limites](#limites)
 
 [![build](https://github.com/mazy06/hql-sql-converter/actions/workflows/build.yml/badge.svg)](https://github.com/mazy06/hql-sql-converter/actions/workflows/build.yml)
+[![version](https://img.shields.io/github/v/release/mazy06/hql-sql-converter?label=version)](https://github.com/mazy06/hql-sql-converter/releases/latest)
 ![Java 17+](https://img.shields.io/badge/Java-17%2B-orange)
 ![Hibernate 5 · 6 · 7](https://img.shields.io/badge/Hibernate-5%20%C2%B7%206%20%C2%B7%207-59666C)
 ![macOS · Windows](https://img.shields.io/badge/macOS%20%C2%B7%20Windows-lightgrey)
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-lightgrey)](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/hql-vers-sql-sombre.png">
@@ -47,28 +49,21 @@ HQL SQL Converter charge ton projet et fait les deux conversions.
 
 ## Installation
 
-Il faut un JDK 21 ou plus et Maven pour construire l'application. Elle embarque ensuite son propre Java.
+Télécharge la [dernière version](https://github.com/mazy06/hql-sql-converter/releases/latest) :
 
-**macOS** : crée `dist/HQL SQL Converter.app` et un `.dmg`.
+| Système | Fichier |
+|---|---|
+| macOS, puce Apple | [HQL-SQL-Converter-macos.dmg](https://github.com/mazy06/hql-sql-converter/releases/latest/download/HQL-SQL-Converter-macos.dmg) |
+| Windows | [HQL-SQL-Converter-windows.zip](https://github.com/mazy06/hql-sql-converter/releases/latest/download/HQL-SQL-Converter-windows.zip) |
+| Tous, avec Java 17 ou plus | [hql-sql-converter.jar](https://github.com/mazy06/hql-sql-converter/releases/latest/download/hql-sql-converter.jar) |
 
-```bash
-./packaging/package.sh
-```
+Les deux premiers embarquent leur propre Java. Ils ne sont pas signés : macOS et Windows affichent un avertissement au premier lancement. Sur macOS, autorise l'application dans Réglages Système, Confidentialité et sécurité.
 
-**Windows** (PowerShell) : crée `dist\HQL SQL Converter\HQL SQL Converter.exe` et un `.zip`.
-
-```powershell
-.\packaging\package.ps1
-```
-
-**Sans paquet**, avec Java 17 ou plus :
+Le fichier JAR se lance ainsi :
 
 ```bash
-mvn -DskipTests package
-java -jar target/hql-sql-converter.jar
+java -jar hql-sql-converter.jar
 ```
-
-Chaque [build GitHub Actions](https://github.com/mazy06/hql-sql-converter/actions/workflows/build.yml) réussi fournit aussi les paquets des deux systèmes. Ils ne sont pas signés : macOS et Windows affichent un avertissement au premier lancement.
 
 ## Utilisation
 
@@ -154,6 +149,8 @@ Hibernate démarre dans un processus séparé avec **la version de ton projet**.
 mvn test
 ```
 
+Pour construire les paquets, il faut un JDK 21 ou plus : `./packaging/package.sh` sur macOS, `.\packaging\package.ps1` sur Windows. Ils arrivent dans `dist`.
+
 Les tests chargent trois vrais projets d'exemple (Hibernate 5 avec Gradle, 6 avec Spring Boot 3, 7 en multi-modules). Ils demandent Maven, Gradle et, la première fois, un accès réseau.
 
 | Dossier | Contenu |
@@ -162,3 +159,7 @@ Les tests chargent trois vrais projets d'exemple (Hibernate 5 avec Gradle, 6 ave
 | `worker/` | Démarrage d'Hibernate, faux JDBC, export du mapping |
 | `sql/` | Traduction SQL → HQL |
 | `ui/`, `cli/` | Interface et ligne de commande |
+
+## Licence
+
+[MIT](LICENSE)
