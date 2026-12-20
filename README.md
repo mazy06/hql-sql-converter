@@ -32,6 +32,7 @@ HQL SQL Converter charge ton projet et fait les deux conversions.
 - **SQL → HQL vérifié** : jointures transformées en associations, tables de jointure, héritage, enums. Le résultat est recompilé par Hibernate, et le SQL régénéré est affiché pour comparaison.
 - **Filtres Hibernate** : active un `@Filter` et vois la condition ajoutée au SQL.
 - **Requêtes du projet** : les `@Query` de Spring Data et les `@NamedQuery` sont listées, un clic suffit pour les convertir.
+- **Méthodes Spring Data** : `findByNameAndStatus` et les autres sont traduites en HQL, puis en SQL, par la version de Spring Data de ton projet.
 - **Thème clair et thème sombre** : l'application suit ton système, et un bouton permet de changer.
 - **Interface et ligne de commande**, avec une commande `check` qui teste toutes les requêtes du projet.
 
@@ -141,7 +142,7 @@ Hibernate démarre dans un processus séparé avec **la version de ton projet**.
 - **« Vérifié » veut dire qu'Hibernate accepte le HQL**, pas que les deux requêtes sont équivalentes dans tous les cas. Compare le SQL régénéré avec l'original.
 - Certains SQL n'ont pas d'équivalent HQL : opérateurs `jsonb`, fonctions dans `FROM`, `INSERT … ON CONFLICT`. L'outil le signale.
 - Hibernate 5 ne connaît ni `LIMIT`, ni `WITH`, ni les sous-requêtes dans `FROM`.
-- Les méthodes dérivées de Spring Data (`findByNameAndStatus`) ne sont pas converties.
+- Pour une méthode Spring Data, le SQL est équivalent à celui de l'application, mais sa forme peut varier un peu. Les méthodes `deleteBy…` montrent la lecture que Spring Data fait avant de supprimer.
 - Si ton projet utilise un Java plus récent que celui de l'application, indique son JDK.
 
 > [!WARNING]

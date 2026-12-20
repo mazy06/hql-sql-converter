@@ -17,6 +17,9 @@ final class ProjectScan {
     final Set<String> mapped = new LinkedHashSet<>();
     final Set<String> packages = new LinkedHashSet<>();
     final Set<String> queryHolders = new LinkedHashSet<>();
+    /** Interfaces with methods such as findByName. */
+    private final Set<String> derived = new LinkedHashSet<>();
+    private static final Pattern DERIVED = Pattern.compile("(find|read|get|query|search|stream|count|exists|delete|remove)\\w*By\\p{Lu}");
     final List<Path> mappingFiles = new ArrayList<>();
     final Map<String, String> settings = new LinkedHashMap<>();
     final List<String> warnings = new ArrayList<>();
@@ -58,6 +61,8 @@ final class ProjectScan {
         }
         if (pool.contains("persistence/NamedQuer") || pool.contains("Lorg/hibernate/annotations/NamedQuer")
                 || pool.contains("Lorg/springframework/data/jpa/repository/Query;") || pool.contains("Lorg/springframework/data/jpa/repository/NativeQuery;")) queryHolders.add(name);
+        // Only an interface has no constructor.
+        if (!pool.contains("<init>") && DERIVED.matcher(pool).find()) derived.add(name);
     }
 
     // ---- settings -------------------------------------------------------------------------
@@ -154,6 +159,7 @@ final class ProjectScan {
 
     List<Map<String, Object>> queries(ClassLoader cl) {
         List<Map<String, Object>> out = new ArrayList<>();
+        if (R.find(cl, "org.springframework.data.repository.query.parser.PartTree") != null) for (String name : derived) derived(out, name, cl);
         for (String name : queryHolders) {
             try {
                 Class<?> type = Class.forName(name, false, cl);
@@ -175,6 +181,25 @@ final class ProjectScan {
         return out;
     }
 
+    private void derived(List<Map<String, Object>> out, String name, ClassLoader cl) {
+        try {
+            Class<?> type = Class.forName(name, false, cl), entity = repositoryClass(type);
+            if (entity == null) return;
+            for (Method m : type.getDeclaredMethods()) {
+                if (!DerivedQuery.candidate(m)) continue;
+                try {
+                    DerivedQuery.Hql hql = DerivedQuery.hql(m, entity, cl);
+                    add(out, type.getSimpleName() + "." + m.getName() + (m.getName().matches("(delete|remove).*") ? " (lecture avant suppression)" : ""), hql.text(), false, entity.getSimpleName());
+                    out.get(out.size() - 1).put("limit", hql.limit());
+                }
+                catch (Exception | LinkageError e) {
+                    Throwable t = e instanceof InvocationTargetException x && x.getCause() != null ? x.getCause() : e;
+                    warnings.add("Méthode ignorée : " + type.getSimpleName() + "." + m.getName() + " (" + String.valueOf(t.getMessage()).lines().findFirst().orElse("") + ")");
+                }
+            }
+        } catch (Exception | LinkageError e) { /* not a repository that can be loaded */ }
+    }
+
     private static void named(List<Map<String, Object>> out, Class<?> type, Annotation a) throws Exception {
         String n = a.annotationType().getSimpleName();
         if (n.equals("NamedQueries") || n.equals("NamedNativeQueries")) {
@@ -193,10 +218,12 @@ final class ProjectScan {
         out.add(q);
     }
 
-    private static String repositoryEntity(Class<?> type) {
+    private static String repositoryEntity(Class<?> type) { Class<?> c = repositoryClass(type); return c == null ? null : c.getSimpleName(); }
+
+    private static Class<?> repositoryClass(Class<?> type) {
         for (Type t : type.getGenericInterfaces()) {
-            if (t instanceof ParameterizedType p && p.getActualTypeArguments()[0] instanceof Class<?> c && !c.isInterface()) return c.getSimpleName();
-            if (t instanceof Class<?> c) { String e = repositoryEntity(c); if (e != null) return e; }
+            if (t instanceof ParameterizedType p && p.getActualTypeArguments()[0] instanceof Class<?> c && !c.isInterface()) return c;
+            if (t instanceof Class<?> c) { Class<?> e = repositoryClass(c); if (e != null) return e; }
         }
         return null;
     }

@@ -14,7 +14,7 @@ public final class Cli {
           hql-sql-converter                                  ouvre l'interface
           hql-sql-converter hql2sql --project DIR "from ..."
           hql-sql-converter sql2hql --project DIR "select ..."
-          hql-sql-converter list    --project DIR            liste les @Query et @NamedQuery
+          hql-sql-converter list    --project DIR            liste les @Query, @NamedQuery et méthodes Spring Data
           hql-sql-converter check   --project DIR            teste la conversion de toutes ces requêtes
 
         --project DIR|JAR    racine Maven ou Gradle, ou JAR/WAR (dossier courant par défaut)
@@ -76,7 +76,7 @@ public final class Cli {
                 return switch (command) {
                     case "hql2sql" -> toSql(p, new Project.Request(query, null, params, filters, tenant, limit, offset));
                     case "sql2hql" -> toHql(p, query);
-                    case "list" -> { for (var q : p.queries()) out.println(q.get("label") + (Boolean.TRUE.equals(q.get("native")) ? "  [SQL]" : "  [HQL]") + "\n  " + q.get("query").toString().replaceAll("\\s+", " ")); yield 0; }
+                    case "list" -> { for (var q : p.queries()) out.println(q.get("label") + (Boolean.TRUE.equals(q.get("native")) ? "  [SQL]" : "  [HQL]") + (q.get("limit") == null ? "" : "  limite " + q.get("limit")) + "\n  " + q.get("query").toString().replaceAll("\\s+", " ")); yield 0; }
                     default -> check(p, tenant);
                 };
             }
@@ -119,7 +119,7 @@ public final class Cli {
             String error;
             try {
                 if (kind == 1) error = p.toHql(q.get("query").toString()).error();
-                else { p.toSql(new Project.Request(q.get("query").toString(), (String) q.get("entity"), Map.of(), Map.of(), tenant, null, null)); error = null; }
+                else { p.toSql(new Project.Request(q.get("query").toString(), (String) q.get("entity"), Map.of(), Map.of(), tenant, (Integer) q.get("limit"), null)); error = null; }
             } catch (IOException | RuntimeException e) { error = String.valueOf(e.getMessage()); }
             if (error == null) ok[kind]++;
             else out.println((kind == 1 ? "SQL → HQL  " : "HQL → SQL  ") + q.get("label") + "\n    " + error.lines().findFirst().orElse(""));

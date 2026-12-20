@@ -92,8 +92,29 @@ class ConversionTest {
 
     @Test void repositoryQueriesAreListed() throws Exception {
         List<Map<String, Object>> q = project("hibernate7-multimodule").queries();
-        assertEquals(3, q.size());
-        contains(sql(project("hibernate7-multimodule"), new Project.Request(q.get(0).get("query").toString(), q.get(0).get("entity").toString(), Map.of(), Map.of(), null, null, null)), "in (:ids)");
+        assertEquals(10, q.size());
+        var own = q.stream().filter(x -> x.get("label").equals("OrderRepository.findByStatus")).findFirst().orElseThrow();
+        contains(sql(project("hibernate7-multimodule"), new Project.Request(own.get("query").toString(), own.get("entity").toString(), Map.of(), Map.of(), null, null, null)), "in (:ids)");
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"hibernate6-spring", "hibernate7-multimodule"})
+    void springDataMethodsBecomeHql(String name) throws Exception {
+        Project p = project(name);
+        Map<String, String> expected = Map.of(
+            "findByCustomerStatusAndTotalGreaterThanOrderByOrderedOnDesc", "select p from PurchaseOrder p left join p.customer customer where customer.status = :status and p.total > :total order by p.orderedOn desc",
+            "findFirst3ByCustomerFullNameContainingIgnoreCaseOrPriorityIsNull", "select p from PurchaseOrder p left join p.customer customer where upper(customer.fullName) like upper(%:name%) or p.priority is null",
+            "findByCustomerIdIn", "select p from PurchaseOrder p where p.customer.id in :customers",
+            "findDistinctByProductsLabelStartingWith", "select distinct p from PurchaseOrder p left join p.products products where products.label like :start%",
+            "existsByOrderedOnBetween", "select p.id from PurchaseOrder p where p.orderedOn between :from and :to",
+            "countByProductsIsEmpty", "select count(p) from PurchaseOrder p where p.products is empty",
+            "deleteByCustomer (lecture avant suppression)", "select p from PurchaseOrder p where p.customer = :customer");
+        Map<String, String> found = new HashMap<>();
+        for (var q : p.queries()) found.put(q.get("label").toString().replace("OrderRepository.", ""), q.get("query").toString());
+        expected.forEach((k, v) -> assertEquals(v, found.get(k), k));
+        for (var q : p.queries()) if (q.get("label").toString().contains("findFirst3")) assertEquals(3, q.get("limit"));
+        // Hibernate accepts each of them, with and without values.
+        for (String q : expected.values()) assertFalse(sql(p, new Project.Request(q)).isBlank(), q);
+        contains(sql(p, new Project.Request(expected.get("findFirst3ByCustomerFullNameContainingIgnoreCaseOrPriorityIsNull"), null, Map.of("name", "bob"), Map.of(), null, null, null)), "'%bob%'");
     }
 
     @Test void otherDatabases() throws Exception {

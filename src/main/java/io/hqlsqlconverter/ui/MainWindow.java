@@ -473,6 +473,7 @@ public final class MainWindow extends JFrame {
         (sql ? toHql : toSql).setSelected(true);
         direction();
         entity = (String) q.get("entity");
+        limit.setText(Objects.toString(q.get("limit"), ""));
         input.setText(q.get("query").toString());
         input.setCaretPosition(0);
         convert();
