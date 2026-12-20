@@ -1,0 +1,150 @@
+<div align="center">
+
+# HQL Bridge
+
+**Convertis HQL ⇄ SQL avec les vraies entités de ton projet Hibernate, sans base de données et sans démarrer ton application.**
+
+[![build](https://github.com/mazy06/hql-bridge/actions/workflows/build.yml/badge.svg)](https://github.com/mazy06/hql-bridge/actions/workflows/build.yml)
+![Java 17+](https://img.shields.io/badge/Java-17%2B-orange)
+![Hibernate 5 · 6 · 7](https://img.shields.io/badge/Hibernate-5%20%C2%B7%206%20%C2%B7%207-59666C)
+![macOS · Windows](https://img.shields.io/badge/macOS%20%C2%B7%20Windows-lightgrey)
+
+<img src="docs/hql-vers-sql.png" alt="Conversion d'une requête HQL en SQL avec ses paramètres" width="850">
+
+</div>
+
+## Pourquoi
+
+Tu débogues une requête HQL et tu veux la lancer dans `psql` ou DBeaver. Les logs d'Hibernate donnent du SQL rempli de `?`, et il faut exécuter le code pour les obtenir. Dans l'autre sens, tu as mis au point une requête SQL et tu dois la réécrire à la main avec tes entités.
+
+HQL Bridge charge ton projet et fait les deux conversions.
+
+## Fonctionnalités
+
+- **HQL → SQL exécutable** : les paramètres sont remplacés par leurs valeurs (enums, dates, UUID, listes `in`, convertisseurs JPA). Ceux que tu laisses vides restent visibles sous la forme `:nom`.
+- **SQL → HQL vérifié** : jointures transformées en associations, tables de jointure, héritage, enums. Le résultat est recompilé par Hibernate, et le SQL régénéré est affiché pour comparaison.
+- **Filtres Hibernate** : active un `@Filter` et vois la condition ajoutée au SQL.
+- **Requêtes du projet** : les `@Query` de Spring Data et les `@NamedQuery` sont listées, un clic suffit pour les convertir.
+- **Interface et ligne de commande**, avec une commande `check` qui teste toutes les requêtes du projet.
+
+## Compatibilité
+
+| | |
+|---|---|
+| Hibernate | 5, 6 et 7 (testé avec 5.6, 6.6 et 7.1) |
+| Projets | Maven, Gradle, multi-modules, JAR ou WAR Spring Boot |
+| Frameworks | Spring Boot ou Hibernate seul. Les réglages Quarkus et Micronaut sont lus, mais pas encore testés |
+| Bases | PostgreSQL, MySQL, MariaDB, Oracle, SQL Server, H2 |
+
+## Installation
+
+Il faut un JDK 21 ou plus et Maven pour construire l'application. Elle embarque ensuite son propre Java.
+
+**macOS** : crée `dist/HQL Bridge.app` et un `.dmg`.
+
+```bash
+./packaging/package.sh
+```
+
+**Windows** (PowerShell) : crée `dist\HQL Bridge\HQL Bridge.exe` et un `.zip`.
+
+```powershell
+.\packaging\package.ps1
+```
+
+**Sans paquet**, avec Java 17 ou plus :
+
+```bash
+mvn -DskipTests package
+java -jar target/hql-bridge.jar
+```
+
+Chaque [build GitHub Actions](https://github.com/mazy06/hql-bridge/actions/workflows/build.yml) réussi fournit aussi les paquets des deux systèmes. Ils ne sont pas signés : macOS et Windows affichent un avertissement au premier lancement.
+
+## Utilisation
+
+1. Choisis la racine de ton projet, ou son JAR, puis **Charger**.
+2. Clique sur une requête de la liste, ou colle la tienne.
+3. **Convertir** (`⌘ Entrée` ou `Ctrl+Entrée`), renseigne les paramètres, puis reconvertis.
+
+<img src="docs/sql-vers-hql.png" alt="Conversion d'une requête SQL en HQL vérifiée par Hibernate" width="850">
+
+### Ligne de commande
+
+```bash
+java -jar hql-bridge.jar hql2sql --project ~/mon-projet \
+  --param status=ACTIVE --param ids=1,2,3 \
+  "select o from PurchaseOrder o join o.customer c where c.status = :status and o.id in :ids"
+```
+
+```sql
+select po1_0.id,po1_0.customer_id,po1_0.ordered_on,po1_0.priority,po1_0.tenant_id,po1_0.total
+from orders po1_0
+join customer c1_0 on c1_0.id=po1_0.customer_id
+where c1_0.status='ACTIVE'
+  and po1_0.id in (1,2,3);
+```
+
+```bash
+java -jar hql-bridge.jar sql2hql --project ~/mon-projet \
+  "select p.label from orders o
+   join order_product op on op.order_id = o.id
+   join product p on p.id = op.product_id
+   where o.customer_id = 7"
+```
+
+```sql
+select p.label
+from PurchaseOrder o
+  join o.products p
+where o.customer.id = 7
+```
+
+| Commande | Rôle |
+|---|---|
+| `hql2sql` | Convertit du HQL ou du JPQL en SQL |
+| `sql2hql` | Convertit du SQL en HQL et le fait vérifier |
+| `list` | Liste les requêtes trouvées dans le projet |
+| `check` | Teste la conversion de toutes ces requêtes |
+
+`--help` détaille les options : base visée, JDK, filtres, pagination, réglages Hibernate.
+
+## Comment ça marche
+
+```mermaid
+flowchart LR
+  A[Ton projet] -->|Maven, Gradle ou JAR| B[Classes et dépendances]
+  B --> C[Processus séparé<br/>avec le Hibernate du projet]
+  C -->|HQL| D[Faux pilote JDBC]
+  D --> E[SQL et valeurs]
+  C -->|mapping| F[Traducteur SQL]
+  F -->|HQL proposé| C
+```
+
+Hibernate démarre dans un processus séparé avec **la version de ton projet**. Un faux pilote JDBC intercepte le SQL au moment où il partirait vers la base : c'est donc celui qu'Hibernate produit réellement. Aucune connexion n'est ouverte.
+
+## Limites
+
+- **« Vérifié » veut dire qu'Hibernate accepte le HQL**, pas que les deux requêtes sont équivalentes dans tous les cas. Compare le SQL régénéré avec l'original.
+- Certains SQL n'ont pas d'équivalent HQL : opérateurs `jsonb`, fonctions dans `FROM`, `INSERT … ON CONFLICT`. L'outil le signale.
+- Hibernate 5 ne connaît ni `LIMIT`, ni `WITH`, ni les sous-requêtes dans `FROM`.
+- Les méthodes dérivées de Spring Data (`findByNameAndStatus`) ne sont pas converties.
+- Si ton projet utilise un Java plus récent que celui de l'application, indique son JDK.
+
+> [!WARNING]
+> Charger un projet exécute son build et du code de ses classes. Ne charge que des projets de confiance.
+
+## Développement
+
+```bash
+mvn test
+```
+
+Les tests chargent trois vrais projets d'exemple (Hibernate 5 avec Gradle, 6 avec Spring Boot 3, 7 en multi-modules). Ils demandent Maven, Gradle et, la première fois, un accès réseau.
+
+| Dossier | Contenu |
+|---|---|
+| `project/` | Analyse du build et dialogue avec le processus Hibernate |
+| `worker/` | Démarrage d'Hibernate, faux JDBC, export du mapping |
+| `sql/` | Traduction SQL → HQL |
+| `ui/`, `cli/` | Interface et ligne de commande |
