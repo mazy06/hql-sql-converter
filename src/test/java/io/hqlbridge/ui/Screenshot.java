@@ -10,7 +10,7 @@ public final class Screenshot {
     private static MainWindow w;
 
     public static void main(String[] a) throws Exception {
-        SwingUtilities.invokeAndWait(() -> { MainWindow.theme(); w = new MainWindow(); w.setVisible(true); w.openProject(a[0]); });
+        SwingUtilities.invokeAndWait(() -> { System.setProperty("flatlaf.animation", "false"); Look.install(); Look.use(false); w = new MainWindow(); w.setVisible(true); w.openProject(a[0]); });
         settle();
         SwingUtilities.invokeAndWait(() -> w.selectQuery(0));
         settle();
@@ -18,15 +18,19 @@ public final class Screenshot {
         settle();
         SwingUtilities.invokeAndWait(() -> w.setParam(1, "1, 2, 3"));
         settle();
-        save(a[1] + "/hql-vers-sql.png");
+        save(a[1] + "/hql-vers-sql-clair.png");
+        dark();
+        save(a[1] + "/hql-vers-sql-sombre.png");
         System.out.println(w.result());
         SwingUtilities.invokeAndWait(() -> w.selectQuery(1));
         settle();
-        save(a[1] + "/sql-vers-hql.png");
+        save(a[1] + "/sql-vers-hql-sombre.png");
         System.out.println(w.result());
         java.util.prefs.Preferences.userNodeForPackage(MainWindow.class).removeNode();
         System.exit(0);
     }
+
+    private static void dark() throws Exception { SwingUtilities.invokeAndWait(() -> { Look.use(true); com.formdev.flatlaf.FlatLaf.updateUI(); w.restyle(); }); }
 
     private static void settle() throws Exception {
         boolean[] idle = {false};

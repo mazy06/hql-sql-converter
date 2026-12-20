@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import io.hqlbridge.project.Project;
 import io.hqlbridge.sql.Format;
-import java.nio.file.Path;
+import java.nio.file.*;
 import java.util.*;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -100,6 +100,15 @@ class ConversionTest {
         try (Project p = Project.load(new Project.Options(Path.of("src/test/fixtures/hibernate6-spring"), "mysql", null, false, Map.of()), s -> {})) {
             contains(sql(p, new Project.Request("select c from Customer c where c.fullName = :n", null, Map.of("n", "a\\b"), Map.of(), null, 3, null)), "'a\\\\b' limit 3");
         }
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"hibernate5-gradle", "hibernate6-spring"})
+    void foldersWithSpacesAndAccents(String name, @org.junit.jupiter.api.io.TempDir Path temp) throws Exception {
+        Path source = Path.of("src/test/fixtures", name), copy = temp.resolve("mon été " + name);
+        try (var files = Files.walk(source)) {
+            for (Path f : (Iterable<Path>) files.filter(x -> !x.toString().matches(".*[\\\\/](target|build|\\.gradle)([\\\\/].*)?"))::iterator) Files.copy(f, copy.resolve(source.relativize(f)));
+        }
+        try (Project p = Project.load(new Project.Options(copy, null, null, true, Map.of()), s -> {})) { assertEquals(6, p.entities().size()); }
     }
 
     @Test void formatKeepsStringsAndBetween() {

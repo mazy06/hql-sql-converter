@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/icon.png" alt="" width="96">
+
 # HQL Bridge
 
 **Convertis HQL ⇄ SQL avec les vraies entités de ton projet Hibernate, sans base de données et sans démarrer ton application.**
@@ -9,7 +11,10 @@
 ![Hibernate 5 · 6 · 7](https://img.shields.io/badge/Hibernate-5%20%C2%B7%206%20%C2%B7%207-59666C)
 ![macOS · Windows](https://img.shields.io/badge/macOS%20%C2%B7%20Windows-lightgrey)
 
-<img src="docs/hql-vers-sql.png" alt="Conversion d'une requête HQL en SQL avec ses paramètres" width="850">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/hql-vers-sql-sombre.png">
+  <img src="docs/hql-vers-sql-clair.png" alt="Conversion d'une requête HQL en SQL avec ses paramètres" width="850">
+</picture>
 
 </div>
 
@@ -25,6 +30,7 @@ HQL Bridge charge ton projet et fait les deux conversions.
 - **SQL → HQL vérifié** : jointures transformées en associations, tables de jointure, héritage, enums. Le résultat est recompilé par Hibernate, et le SQL régénéré est affiché pour comparaison.
 - **Filtres Hibernate** : active un `@Filter` et vois la condition ajoutée au SQL.
 - **Requêtes du projet** : les `@Query` de Spring Data et les `@NamedQuery` sont listées, un clic suffit pour les convertir.
+- **Thème clair et thème sombre** : l'application suit ton système, et un bouton permet de changer.
 - **Interface et ligne de commande**, avec une commande `check` qui teste toutes les requêtes du projet.
 
 ## Compatibilité
@@ -67,7 +73,9 @@ Chaque [build GitHub Actions](https://github.com/mazy06/hql-bridge/actions/workf
 2. Clique sur une requête de la liste, ou colle la tienne.
 3. **Convertir** (`⌘ Entrée` ou `Ctrl+Entrée`), renseigne les paramètres, puis reconvertis.
 
-<img src="docs/sql-vers-hql.png" alt="Conversion d'une requête SQL en HQL vérifiée par Hibernate" width="850">
+La base visée et le JDK du projet se règlent avec le bouton de réglages, en haut à droite.
+
+<img src="docs/sql-vers-hql-sombre.png" alt="Conversion d'une requête SQL en HQL vérifiée par Hibernate" width="850">
 
 ### Ligne de commande
 

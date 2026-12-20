@@ -4,6 +4,7 @@ import io.hqlbridge.sql.SqlToHql;
 import io.hqlbridge.worker.WorkerMain;
 import java.io.*;
 import java.net.URISyntaxException;
+import java.nio.charset.*;
 import java.nio.file.*;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
@@ -41,7 +42,8 @@ public final class Project implements AutoCloseable {
         cp.add(self.toString());
         // An argument file avoids the Windows command-line length limit.
         Path args = temp.resolve("worker.args");
-        Files.writeString(args, "-cp \"" + String.join(File.pathSeparator, cp).replace("\\", "\\\\") + "\"\n");
+        Files.writeString(args, "-cp \"" + String.join(File.pathSeparator, cp).replace("\\", "\\\\") + "\"\n",
+                BuildTool.WINDOWS ? Charset.forName(System.getProperty("native.encoding")) : StandardCharsets.UTF_8);
         Path home = o.jdk() != null ? o.jdk() : Path.of(System.getProperty("java.home"));
         Path java = home.resolve(BuildTool.WINDOWS ? "bin/java.exe" : "bin/java");
         process = new ProcessBuilder(java.toString(), "-Xmx1g", "-Djava.awt.headless=true", "-Dnet.bytebuddy.experimental=true",

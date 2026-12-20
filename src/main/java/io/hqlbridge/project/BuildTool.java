@@ -42,11 +42,11 @@ public final class BuildTool {
         List<String> cmd = new ArrayList<>(command(dir, "mvnw", "mvn"));
         cmd.addAll(List.of("-B", "-q", "-DskipTests"));
         if (compile) cmd.add("compile");
-        cmd.addAll(List.of("org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath", "-Dmdep.outputFile=" + file, "-Dmdep.appendOutput=true", "-Dmdep.pathSeparator=|"));
+        cmd.addAll(List.of("org.apache.maven.plugins:maven-dependency-plugin:3.8.1:build-classpath", "-Dmdep.outputFile=" + file, "-Dmdep.appendOutput=true"));
         run(cmd, dir);
         Set<Path> roots = new LinkedHashSet<>(), cp = new LinkedHashSet<>();
         modules(dir, roots);
-        if (Files.exists(file)) for (String s : Files.readString(file).split("[|\\r\\n]+")) if (!s.isBlank()) cp.add(Path.of(s.trim()));
+        if (Files.exists(file)) for (String s : Files.readString(file).split("[\\r\\n" + File.pathSeparator + "]+")) if (!s.isBlank()) cp.add(Path.of(s.trim()));
         return layout(roots, cp, out);
     }
 
@@ -157,7 +157,7 @@ public final class BuildTool {
         for (Path d = dir; d != null; d = d.getParent()) {
             Path w = d.resolve(WINDOWS ? wrapper + (wrapper.equals("mvnw") ? ".cmd" : ".bat") : wrapper);
             boolean complete = wrapper.equals("mvnw") ? Files.isDirectory(d.resolve(".mvn/wrapper")) : Files.isDirectory(d.resolve("gradle/wrapper"));
-            if (Files.isRegularFile(w) && complete) return WINDOWS ? List.of("cmd.exe", "/c", w.toString()) : List.of("/bin/sh", w.toString());
+            if (Files.isRegularFile(w) && complete) return WINDOWS ? List.of(w.toString()) : List.of("/bin/sh", w.toString());
             if (Files.exists(d.resolve(".git"))) break;
         }
         // Apps started from Finder do not inherit the shell PATH.
@@ -169,7 +169,7 @@ public final class BuildTool {
                 if (d.isBlank()) continue;
                 try {
                     Path exe = Path.of(d.replace("\"", ""), tool + ext);
-                    if (Files.isRegularFile(exe)) return WINDOWS ? List.of("cmd.exe", "/c", exe.toString()) : List.of(exe.toString());
+                    if (Files.isRegularFile(exe)) return List.of(exe.toString());
                 } catch (InvalidPathException ignored) { }
             }
         }
